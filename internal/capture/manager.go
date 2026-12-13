@@ -29,6 +29,7 @@ type Manager struct {
 	lastError   string
 	startNative func(config.Config, string, *os.File) (activeCapture, error)
 	startFFmpeg func(config.Config, string, *os.File) (activeCapture, error)
+	listDevices func(config.Config) ([]Device, error)
 }
 
 type running struct {
@@ -41,7 +42,50 @@ type running struct {
 }
 
 func New(settings *config.Settings, sessions *store.Store) *Manager {
-	return &Manager{settings: settings, store: sessions, startNative: startMiniaudioCapture, startFFmpeg: startFFmpegCapture}
+	return &Manager{settings: settings, store: sessions, startNative: startMiniaudioCapture, startFFmpeg: startFFmpegCapture, listDevices: Available}
+}
+
+// RecoverDevice replaces a missing saved device with the one named by
+// capture.deviceMatch, and saves the change. devices is the current list, or
+// nil to list them here. It does nothing while a recording is running, when
+// the saved device is present, or when no match is configured, and reports
+// whether the device was changed.
+func (m *Manager) RecoverDevice(devices []Device) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.run != nil {
+		return false, nil
+	}
+	return m.recoverDeviceLocked(devices)
+}
+
+func (m *Manager) recoverDeviceLocked(devices []Device) (bool, error) {
+	c := m.settings.Get()
+	if strings.TrimSpace(c.Capture.DeviceMatch) == "" || !strings.EqualFold(c.Capture.Backend, "miniaudio") {
+		return false, nil
+	}
+	if devices == nil {
+		var err error
+		if devices, err = m.listDevices(c); err != nil {
+			return false, err
+		}
+	}
+	if DevicePresent(devices, c.Capture.DeviceID, c.Capture.Device) {
+		return false, nil
+	}
+	match, err := MatchDevice(devices, c.Capture.DeviceMatch)
+	if err != nil {
+		return false, fmt.Errorf("the saved capture device %q is missing, and %w", c.Capture.Device, err)
+	}
+	if _, err := m.settings.Update(func(saved *config.Config) error {
+		saved.Capture.DeviceID, saved.Capture.Device = match.ID, match.Name
+		return nil
+	}); err != nil {
+		return false, fmt.Errorf("save the recovered capture device: %w", err)
+	}
+	log.Printf("capture device %q (id %q) was missing; switched to %q (id %q), whose name contains %q",
+		c.Capture.Device, c.Capture.DeviceID, match.Name, match.ID, c.Capture.DeviceMatch)
+	return true, nil
 }
 
 // Settings exposes the live configuration so that a caller can read the chosen
@@ -214,6 +258,12 @@ func (m *Manager) Start(title string) (*store.Session, error) {
 	defer m.mu.Unlock()
 	if m.run != nil {
 		return nil, errors.New("a recording is already in progress")
+	}
+	// A missing device is replaced before the snapshot is taken, so the
+	// recording uses the replacement. If none can be found, the start-up below
+	// fails as it always has, rather than recording something else.
+	if _, err := m.recoverDeviceLocked(nil); err != nil {
+		log.Printf("capture device not recovered: %v", err)
 	}
 	// One snapshot for the whole start-up, so a device chosen in the dock while
 	// the recording is being set up cannot be applied halfway through it.

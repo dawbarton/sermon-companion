@@ -116,6 +116,9 @@ func main() {
 	for _, problem := range sessions.Problems() {
 		log.Printf("session data needs attention: %s", problem)
 	}
+	if _, err := captureManager.RecoverDevice(nil); err != nil {
+		log.Printf("capture device not recovered: %v", err)
+	}
 	reportCaptureDevice(settings.Get())
 
 	mastering := master.New(c, sessions)

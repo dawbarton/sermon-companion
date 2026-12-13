@@ -96,7 +96,10 @@ link to the other documents), and is signposted from the README.
   the capture backend's own lookup, including its case-insensitive comparison of
   identifiers, or the two will disagree about what will happen on Sunday.
   Starting a recording against a missing device fails; it never falls back to
-  another one.
+  another one, with one opt-in exception: when `capture.deviceMatch` is set,
+  the single present device whose name contains it replaces a missing saved
+  device, and is saved, at start-up, when the dock lists devices, or as a
+  recording starts, never during one. No match, or more than one, still fails.
 - The application runs without a window or a console. Anything the operator has
   to be told must reach the dock, the review pages, or the log page. Never add
   something whose only output is a console line, and never let a start-up

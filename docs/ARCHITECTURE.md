@@ -141,10 +141,22 @@ disagree with what FFmpeg would open. A selection is refused unless the device i
 present, so `config.json` cannot come to name a device that will fail to open
 during a service. The check for a device that has gone missing mirrors the
 capture backend's own lookup, including its case-insensitive comparison of
-identifiers, so the dock's judgement and the recording's cannot diverge. A
-missing device is reported in the dock before the service rather than as a
-failure to start recording, and starting against one still fails rather than
-silently recording something else.
+identifiers, so the dock's judgement and the recording's cannot diverge. That
+check now lives in `capture.DevicePresent`, which the dock calls. A missing
+device is reported in the dock before the service rather than as a failure to
+start recording, and starting against one still fails rather than silently
+recording something else.
+
+The one exception is opt-in. Windows sometimes gives a device a new identifier
+while keeping the name given to it in the Sound settings, so when
+`capture.deviceMatch` is set, `Manager.RecoverDevice` replaces a missing saved
+device with the one present device whose name contains it, and saves the
+change. It runs at start-up, when the dock lists devices, and inside `Start`
+before the configuration snapshot is taken, under the same lock, and never
+while a recording runs. A present device is never replaced, and no match or
+more than one leaves the saved device alone, so the recording fails as before:
+two capture cards of the same model differ only by their names, and guessing
+between them could record the wrong one.
 
 ## Logging
 

@@ -60,6 +60,10 @@ ONE-TIME TECHNICAL SETUP
    with the HDMI capture. The choice is written to config.json and used again
    next time. Devices are identified by the identifier Windows gives them, not
    by name alone, so several devices with similar names are not confused.
+   Windows sometimes changes that identifier. To have the device found again
+   by its name, give it a distinctive name in the Windows Sound settings (for
+   example "Mixing desk") and add `"deviceMatch": "Mixing desk"` to the
+   `capture` section of config.json in step 4.
 
 4. Open the settings file. On the review page, click "Edit settings file" beneath
    the application log link; it opens in Notepad. It can also be opened by hand:

@@ -32,7 +32,9 @@ icon.
 
 If the device list shows **⚠ Not connected**, the device chosen last time is not
 there now. Pick the right one from the list before starting; recording will not
-begin against a device that is missing.
+begin against a device that is missing. Where `capture.deviceMatch` is set (see
+[CONFIGURATION.md](CONFIGURATION.md#capture)), a device that Windows has
+renumbered is found again by its name and this warning does not appear.
 
 The dock keeps a recording failure visible until the next recording starts
 successfully. A recording is shown as started only after the capture process has
