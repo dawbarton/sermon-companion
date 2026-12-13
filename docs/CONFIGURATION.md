@@ -63,8 +63,9 @@ capture device and are best left alone.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `capture.deviceId` | absent | The recording device's identifier, written by the dock. Starting a recording fails, rather than recording something else, if this device is missing. |
+| `capture.deviceId` | absent | The recording device's identifier, written by the dock. Starting a recording fails, rather than recording something else, if this device is missing and `deviceMatch` does not find a replacement. |
 | `capture.device` | a reminder to choose one | The device's name, written by the dock. It is used to find the device when `deviceId` is empty, and by the FFmpeg backend. |
+| `capture.deviceMatch` | absent | Part of the recording device's name, such as `"Mixing desk"`, ignoring capitals. When the saved device is missing, the one device whose name contains this is chosen and saved in its place. Nothing is chosen if no device or more than one matches. See below. |
 | `capture.backend` | `"miniaudio"` | `miniaudio` records directly from the device. `ffmpeg` records through FFmpeg instead, a fallback for diagnosing a device problem. |
 | `capture.driver` | `"dshow"` on Windows | The FFmpeg input used by the `ffmpeg` backend: `dshow`, `avfoundation`, `lavfi` for a synthetic test tone, or `custom`. |
 | `capture.inputArgs` | absent | FFmpeg input arguments for the `custom` driver, as a list of strings. |
@@ -72,6 +73,25 @@ capture device and are best left alone.
 | `capture.channels` | `2` | Recorded channels. The lossless recording keeps them all. |
 | `capture.periodMilliseconds` | `20` | How often the device hands over audio. |
 | `capture.bufferSeconds` | `10` | Audio held in memory while it is written to disk. Running out is reported as a recording failure, never hidden. |
+
+Windows sometimes gives a device a new identifier, for example after it is
+plugged into a different USB port or its driver is updated, and the saved
+device then shows as **⚠ Not connected**. A name given to the device in the
+Windows Sound settings usually survives this, so `deviceMatch` can find it
+again:
+
+```json
+"capture": {
+  "deviceMatch": "Mixing desk"
+}
+```
+
+The check is made when Sermon Companion starts, when the dock opens, and when
+a recording starts, never during one. Each replacement is written to the
+application log. A device that is present is never replaced, even if its name
+does not match, so a device chosen deliberately in the dock is left alone. Make
+the text specific enough to match one device only: two capture cards of the
+same model differ only by the names given to them in Windows.
 
 ## Dock buttons
 

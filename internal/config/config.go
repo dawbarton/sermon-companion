@@ -89,15 +89,20 @@ func (p PublishConfig) Type() string {
 func (p PublishConfig) PodcastByDefault() bool { return p.Podcast == nil || *p.Podcast }
 
 type CaptureConfig struct {
-	Backend    string   `json:"backend"`
-	Driver     string   `json:"driver"`
-	DeviceID   string   `json:"deviceId,omitempty"`
-	Device     string   `json:"device"`
-	InputArgs  []string `json:"inputArgs,omitempty"`
-	SampleRate int      `json:"sampleRate"`
-	Channels   int      `json:"channels"`
-	PeriodMS   int      `json:"periodMilliseconds"`
-	BufferSecs int      `json:"bufferSeconds"`
+	Backend  string `json:"backend"`
+	Driver   string `json:"driver"`
+	DeviceID string `json:"deviceId,omitempty"`
+	Device   string `json:"device"`
+	// DeviceMatch is part of a device's name, such as "Mixing desk". When the
+	// saved device is missing, the one device whose name contains it is chosen
+	// and saved in its place. Windows keeps a device's name more reliably than
+	// its identifier, which can change when the device is enumerated again.
+	DeviceMatch string   `json:"deviceMatch,omitempty"`
+	InputArgs   []string `json:"inputArgs,omitempty"`
+	SampleRate  int      `json:"sampleRate"`
+	Channels    int      `json:"channels"`
+	PeriodMS    int      `json:"periodMilliseconds"`
+	BufferSecs  int      `json:"bufferSeconds"`
 }
 
 type Preset struct {

@@ -42,6 +42,16 @@ func (s *Server) listDevices(w http.ResponseWriter, _ *http.Request) {
 		return
 	}
 	response.Selectable, response.Devices = true, devices
+	if !recording && !deviceSelectable(devices, c.Capture.DeviceID, c.Capture.Device) {
+		// The dock asks when it opens, so a device Windows has renumbered is
+		// put right, and shown, before anyone presses Start.
+		if recovered, err := s.capture.RecoverDevice(devices); err != nil {
+			log.Printf("capture device not recovered: %v", err)
+		} else if recovered {
+			c = s.settings.Get()
+			response.SelectedID, response.SelectedName = c.Capture.DeviceID, c.Capture.Device
+		}
+	}
 	response.SelectedMissing = !deviceSelectable(devices, c.Capture.DeviceID, c.Capture.Device)
 	writeJSON(w, http.StatusOK, response)
 }
@@ -102,17 +112,5 @@ func findDevice(devices []capture.Device, id string) *capture.Device {
 // dock's judgement of "this device is present" cannot disagree with what
 // starting a recording would actually find.
 func deviceSelectable(devices []capture.Device, id, name string) bool {
-	id, name = strings.TrimSpace(id), strings.TrimSpace(name)
-	if id == "" && (name == "" || strings.EqualFold(name, "default")) {
-		return true
-	}
-	for index := range devices {
-		if id != "" && strings.EqualFold(devices[index].ID, id) {
-			return true
-		}
-		if id == "" && strings.EqualFold(devices[index].Name, name) {
-			return true
-		}
-	}
-	return false
+	return capture.DevicePresent(devices, id, name)
 }
