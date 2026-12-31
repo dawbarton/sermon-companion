@@ -21,6 +21,10 @@ import (
 	"github.com/dawbarton/sermon-companion/internal/store"
 )
 
+// errDeviceChosen abandons a recovery because another device was chosen while
+// it was being worked out.
+var errDeviceChosen = errors.New("another capture device was chosen meanwhile")
+
 type Manager struct {
 	settings    *config.Settings
 	store       *store.Store
@@ -77,10 +81,20 @@ func (m *Manager) recoverDeviceLocked(devices []Device) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("the saved capture device %q is missing, and %w", c.Capture.Device, err)
 	}
-	if _, err := m.settings.Update(func(saved *config.Config) error {
+	// The dock saves a chosen device without taking the manager's lock, so one
+	// may have been chosen since the settings were read above, most easily while
+	// the devices were being listed. That choice stands.
+	_, err = m.settings.Update(func(saved *config.Config) error {
+		if saved.Capture.DeviceID != c.Capture.DeviceID || saved.Capture.Device != c.Capture.Device {
+			return errDeviceChosen
+		}
 		saved.Capture.DeviceID, saved.Capture.Device = match.ID, match.Name
 		return nil
-	}); err != nil {
+	})
+	if errors.Is(err, errDeviceChosen) {
+		return false, nil
+	}
+	if err != nil {
 		return false, fmt.Errorf("save the recovered capture device: %w", err)
 	}
 	log.Printf("capture device %q (id %q) was missing; switched to %q (id %q), whose name contains %q",

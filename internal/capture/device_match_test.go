@@ -107,6 +107,24 @@ func TestRecoveryDoesNotGuessBetweenIdenticalCards(t *testing.T) {
 	}
 }
 
+func TestRecoveryKeepsADeviceChosenMeanwhile(t *testing.T) {
+	manager, settings := recoveryManager(t, "Mixing desk", churchDevices())
+	// The operator chooses a device in the dock while the devices are listed.
+	manager.listDevices = func(config.Config) ([]Device, error) {
+		_, err := settings.Update(func(c *config.Config) error {
+			c.Capture.DeviceID, c.Capture.Device = "stage", "Stage HDMI (3- USB3.0 Capture)"
+			return nil
+		})
+		return churchDevices(), err
+	}
+	if changed, err := manager.RecoverDevice(nil); changed || err != nil {
+		t.Fatalf("changed %v, err %v", changed, err)
+	}
+	if id := settings.Get().Capture.DeviceID; id != "stage" {
+		t.Fatalf("chosen device replaced by %q", id)
+	}
+}
+
 func TestRecoveryNeedsAMatch(t *testing.T) {
 	manager, settings := recoveryManager(t, "", churchDevices())
 	manager.listDevices = func(config.Config) ([]Device, error) {
