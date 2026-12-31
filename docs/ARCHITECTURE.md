@@ -156,7 +156,8 @@ before the configuration snapshot is taken, under the same lock, and never
 while a recording runs. A present device is never replaced, and no match or
 more than one leaves the saved device alone, so the recording fails as before:
 two capture cards of the same model differ only by their names, and guessing
-between them could record the wrong one.
+between them could record the wrong one. A device chosen in the dock while the
+replacement is being worked out also stands.
 
 ## Logging
 

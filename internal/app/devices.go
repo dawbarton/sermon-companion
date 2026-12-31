@@ -45,12 +45,13 @@ func (s *Server) listDevices(w http.ResponseWriter, _ *http.Request) {
 	if !recording && !deviceSelectable(devices, c.Capture.DeviceID, c.Capture.Device) {
 		// The dock asks when it opens, so a device Windows has renumbered is
 		// put right, and shown, before anyone presses Start.
-		if recovered, err := s.capture.RecoverDevice(devices); err != nil {
+		if _, err := s.capture.RecoverDevice(devices); err != nil {
 			log.Printf("capture device not recovered: %v", err)
-		} else if recovered {
-			c = s.settings.Get()
-			response.SelectedID, response.SelectedName = c.Capture.DeviceID, c.Capture.Device
 		}
+		// Read again even if nothing was recovered, since that may be because
+		// a device was chosen in the meantime.
+		c = s.settings.Get()
+		response.SelectedID, response.SelectedName = c.Capture.DeviceID, c.Capture.Device
 	}
 	response.SelectedMissing = !deviceSelectable(devices, c.Capture.DeviceID, c.Capture.Device)
 	writeJSON(w, http.StatusOK, response)
