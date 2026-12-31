@@ -116,12 +116,17 @@ The first time the page is opened for a service, it fills the details in:
 - the title, speakers, series, passage, series image, and podcast choice from
   the preaching programme's row for the day of the service, choosing by service
   time when there is more than one that day;
-- the series of the church's latest talk on the website, if the programme gives
-  none;
+- the series of the church's latest talk on the website, if there is no
+  programme, or it has no row for the service or no Series column. A row whose
+  Series is blank means the talk is in no series;
 - the video from the church's YouTube channel, the first published around the
   time of the recording;
 - the image used by the series' latest talk on the website, unless the
   programme names one.
+
+For a one-off talk, clear **Series** if it was filled in. A talk in no series has
+no image unless one is given; for a talk in a series, tick **Publish without an
+image** to leave the series' image out.
 
 A line at the top says where each came from. Each field saves itself when it is
 left. Beside them, the page says what the website will make of the talk: a

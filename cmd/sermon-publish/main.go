@@ -24,7 +24,7 @@
 //	}
 //
 // "date" and "church" default to the session's, and "image" to the image of
-// the series' latest talk. A speaker or series not yet on the site must be
+// the series' latest talk, unless "noImage" is true. A speaker or series not yet on the site must be
 // listed in "newSpeakers" or have "newSeries": true, so that a typing slip
 // cannot add a duplicate.
 //

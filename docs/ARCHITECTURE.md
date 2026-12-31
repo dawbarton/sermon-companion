@@ -434,7 +434,7 @@ With a `publish` section in `config.json`, the review page's Upload MP3 opens
 published. Session schema version 3 added two records for this:
 
 - `talk`: title, date, church, speakers, series, passage, podcast choice, video
-  address, image reference, which new speakers or series the operator has
+  address, image reference or the choice of no image, which new speakers or series the operator has
   confirmed, and a sentence saying where the details were first filled in from.
   It is created by `POST /api/sessions/{id}/talk/prefill` (`talk.prefilled`)
   and edited field by field through `PATCH /api/sessions/{id}/talk`
@@ -449,7 +449,8 @@ than drop the record of what is on the website when it next saves.
 Filling in reads, in order of precedence: the preaching programme
 (`internal/programme`, an `.xlsx` or `.csv` read with the standard library and
 matched by date and service time), the site (names spelt as the site spells
-them, and the church's latest series), and the channel's public YouTube feed
+them, and the church's latest series, unless the programme's row leaves its Series
+blank), and the channel's public YouTube feed
 (the first video published within a window around the recording). The site's
 lists of churches, speakers, series, and books, and its latest hundred talks,
 are kept in `website-lists.json` beside the sessions and read again after an

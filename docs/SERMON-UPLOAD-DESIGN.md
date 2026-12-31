@@ -89,7 +89,7 @@ group being made writable; see "How the audio is attached".
 | Church | `resource-church` term | The `church` setting, correctable on the upload page | Three terms: Emmanuel Bishopston 128, Emmanuel City Centre 127, Emmanuel Westbury 129. The app's church name already matches the term name exactly. |
 | Kind of resource | `resource-type` term | Fixed | Sermon is term 270. The same type also holds 1,235 blog posts, so omitting this puts a talk among the blogs and out of the sermon listing. The edit screen's Resource Type is ACF `resource_type`, which the schema marks required with exactly one term ID, so `270` is sent there as well as in the taxonomy. |
 | Speakers | `resource-contributor` terms | Programme, then the upload page | 97 terms; a talk may have several. Picked from the list wherever possible: the site already has "James Maurice" where a file name says "JamesMorris". A visiting speaker needs a new term, so the app must be able to create one, warning of near matches; see "Credentials". |
-| Series | `resource-series` term | Programme, else the church's latest talk | 286 terms, many congregation-specific ("The Lord's Prayer (EB)", "Amazing Grace (2 Kings; ECC)"), though the suffix is not used consistently. Optional: some talks have none. |
+| Series | `resource-series` term | Programme (blank means none), else the church's latest talk | 286 terms, many congregation-specific ("The Lord's Prayer (EB)", "Amazing Grace (2 Kings; ECC)"), though the suffix is not used consistently. Optional: some talks have none. |
 | Bible passage | ACF `resource_bible_passages`, free text | Programme, then the upload page | The full reference, such as "Matthew 6:13", or several separated by commas. |
 | Book of the Bible | `bible_book` term | Derived | 66 terms, one per book, slugs numbered in canonical order (`040-matthew`). Derived from the book named in the passage and shown for confirmation; a passage spanning several books needs a choice. |
 | Topic | `resource-topic` term | Not collected | 17 terms, used mainly by blog posts. Leave empty. |
@@ -165,8 +165,9 @@ service, from three sources in order:
    service, the row whose start time is nearest the recording's) gives the
    title, speakers, series, passage, whether the talk goes into the podcast
    feed, and, for the first talk of a new series, a link to the series' image. Names are then given as the site spells them.
-2. **The website.** If the programme gives no series, the church's latest talk
-   does. The image is the one the series' latest talk uses: every talk in a
+2. **The website.** If the programme has no row for the service, or no Series
+   column, the church's latest talk gives the series. A blank Series in the row
+   means the talk is in none, since one-off talks are common. The image is the one the series' latest talk uses: every talk in a
    series on this site shares one featured image (series 738 always 16361,
    736 always 15668), so a new image is needed only when a series starts.
 3. **YouTube.** The channel's public feed lists its latest fifteen videos,
