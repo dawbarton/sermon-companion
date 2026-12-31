@@ -105,13 +105,22 @@ function setValue(input, value, force) {
   if (force || document.activeElement !== input) input.value = value ?? "";
 }
 
-function saveField(input, field) {
-  const value = input.value;
-  const edit = (unsaved.get(input) || 0) + 1;
-  unsaved.set(input, edit);
-  // Forgotten once sent, whether or not it was accepted, so that a refused
-  // value gives way to the saved one, unless it has been changed again.
-  return saveTalk({[field]: value}, () => { if (unsaved.get(input) === edit) unsaved.delete(input); });
+// saveEdits saves an input when it is left, and counts it as unsaved from the
+// first keystroke. key is what the change is counted against: the input
+// itself, or the whole list of speakers, whose rows are drawn together.
+function saveEdits(input, key, change) {
+  const edited = () => { unsaved.set(key, (unsaved.get(key) || 0) + 1); return unsaved.get(key); };
+  let queued = false;
+  input.addEventListener("input", () => { queued = false; edited(); });
+  input.addEventListener("change", () => {
+    queued = true;
+    const edit = edited();
+    // Forgotten once sent, whether or not it was accepted, so that a refused
+    // value gives way to the saved one, unless it has been changed again.
+    saveTalk(change(), () => { if (unsaved.get(key) === edit) unsaved.delete(key); });
+  });
+  // Left with nothing to save, because what was typed was undone.
+  input.addEventListener("blur", () => { if (!queued) unsaved.delete(key); });
 }
 
 function render(force) {
@@ -142,6 +151,9 @@ function renderChurches() {
 }
 
 function renderSpeakers() {
+  // Drawing the rows again would lose a name still being typed. They are
+  // drawn once it has been saved.
+  if (unsaved.has(el["speaker-rows"])) return;
   const names = [...(talk().speakers || [])];
   if (pendingSpeaker || names.length === 0) names.push("");
   const focused = document.activeElement?.dataset?.index;
@@ -159,10 +171,9 @@ function speakerRow(name, index) {
   input.setAttribute("list", "speaker-names");
   input.setAttribute("aria-label", `Speaker ${index + 1}`);
   input.placeholder = "Start typing a name";
-  input.addEventListener("change", () => {
+  saveEdits(input, el["speaker-rows"], () => {
     pendingSpeaker = false;
-    const speakers = [...el["speaker-rows"].querySelectorAll("input[data-index]")].map(field => field.value.trim()).filter(Boolean);
-    saveTalk({speakers});
+    return {speakers: [...el["speaker-rows"].querySelectorAll("input[data-index]")].map(field => field.value.trim()).filter(Boolean)};
   });
   const remove = document.createElement("button");
   remove.type = "button";
@@ -171,8 +182,10 @@ function speakerRow(name, index) {
   remove.title = name ? `Remove ${name}` : "Remove";
   remove.addEventListener("click", () => {
     pendingSpeaker = false;
-    if (!name) { renderSpeakers(); return; }
-    saveTalk(() => ({speakers: (talk().speakers || []).filter(n => !sameName(n, name))}));
+    // A name just retyped is being saved under its new spelling.
+    const typed = input.value.trim();
+    if (!name && !typed) { renderSpeakers(); return; }
+    saveTalk(() => ({speakers: (talk().speakers || []).filter(n => !sameName(n, name) && !sameName(n, typed))}));
   });
   line.append(input, remove);
   row.append(line, nameCheck(check?.review?.speakers?.find(c => sameName(c.name, name)), "speaker", isNew => saveTalk(() => {
@@ -310,18 +323,17 @@ function showError(error) { el.error.textContent = error.message; }
 
 // Each field saves itself when it is left, like the review page.
 for (const [id, field] of [["title", "title"], ["date", "date"], ["series", "series"], ["passage", "passage"], ["image", "image"], ["video", "videoUrl"]]) {
-  let queued = false;
-  el[id].addEventListener("input", () => { queued = false; unsaved.set(el[id], (unsaved.get(el[id]) || 0) + 1); });
-  el[id].addEventListener("change", () => { queued = true; saveField(el[id], field); });
-  // Left with nothing to save, because what was typed was undone.
-  el[id].addEventListener("blur", () => { if (!queued) unsaved.delete(el[id]); });
+  saveEdits(el[id], el[id], () => ({[field]: el[id].value}));
   el[id].addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); el[id].blur(); } });
 }
 el.church.addEventListener("change", () => saveTalk({church: el.church.value}));
 el["no-image"].addEventListener("change", () => saveTalk({noImage: el["no-image"].checked}));
 el.podcast.addEventListener("change", () => saveTalk({podcast: el.podcast.checked}));
 el.talk.addEventListener("submit", event => event.preventDefault());
-el["add-speaker"].addEventListener("click", () => {
+el["add-speaker"].addEventListener("click", async () => {
+  // A name left by pressing this is saved first, since the rows are not
+  // drawn again until it is.
+  await saves;
   pendingSpeaker = true;
   renderSpeakers();
   const inputs = el["speaker-rows"].querySelectorAll("input[data-index]");
