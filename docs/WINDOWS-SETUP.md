@@ -134,7 +134,8 @@ NORMAL OPERATION
    where each came from. Correct anything that changed late: each field saves
    when it is left. Deal with anything listed in red, such as a speaker the
    website does not know: choose the suggested name if it is a typing slip, or
-   tick "This is a new speaker" if it is not. Then click "Publish". The upload
+   tick "This is a new speaker" if it is not. For a one-off talk, clear Series;
+   tick "Publish without an image" to leave out a series' picture. Then click "Publish". The upload
    carries on if the page is closed. If it stops, for example because the
    internet connection dropped, click "Publish again"; it carries on from where
    it stopped and never creates a talk twice. When it has finished, the page
@@ -215,7 +216,8 @@ yours, open an issue at the address at the top of these notes.
 4. The preaching programme is a spreadsheet with a heading row containing at
    least Date, and usually Service (the start time), Title, Speakers, Series,
    Passage, Series image, and Podcast. Columns may be in any order, and any
-   others are ignored. Separate several speakers with commas. "Series image" is
+   others are ignored. Separate several speakers with commas. Leave Series
+   blank for a talk that is in no series. "Series image" is
    a link to the series' picture on the website, needed only for the first talk
    of a new series. Put No under "Podcast" to keep a talk out of the podcast
    feed; leave it empty otherwise. If the programme lives in SharePoint, sync its folder through

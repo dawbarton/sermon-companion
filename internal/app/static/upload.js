@@ -7,7 +7,7 @@ const {api} = window.SC;
 const ids = [
   "back", "mp3-status", "source", "lists-status", "talk", "title", "date", "church",
   "speaker-rows", "add-speaker", "series", "series-check", "passage", "books",
-  "image", "image-note", "video", "video-note", "podcast", "speaker-names",
+  "image", "no-image", "image-note", "video", "video-note", "podcast", "speaker-names",
   "series-names", "problems", "warnings", "publish", "refill", "refresh",
   "publish-status", "error"
 ];
@@ -66,12 +66,12 @@ async function refreshCheck(refresh) {
 // given as a function, so that it is worked out from the list as the changes
 // queued before it left it, not as it was when the button was pressed.
 let saves = Promise.resolve();
-function saveTalk(change) {
-  saves = saves.then(() => sendTalk(change));
+function saveTalk(change, sent = () => {}) {
+  saves = saves.then(() => sendTalk(change, sent));
   return saves;
 }
 
-async function sendTalk(change) {
+async function sendTalk(change, sent) {
   const body = () => JSON.stringify(typeof change === "function" ? change() : change);
   const send = () => api(`/api/sessions/${sessionID}/talk`, {method: "PATCH", body: body(), headers: {"If-Match": `"${session.revision}"`}});
   try {
@@ -87,14 +87,31 @@ async function sendTalk(change) {
     showError(error);
     try { session = await api(`/api/sessions/${sessionID}`); } catch (_) {}
   }
+  sent();
   render(true);
   // The check asks the website, which can take seconds; the next change is
   // not kept waiting for it.
   void refreshCheck(false);
 }
 
+// Fields changed on the page but not yet saved, each with a count of its
+// changes. Saving one field draws the page again, which must not put the saved
+// value back into another that has been cleared or retyped meanwhile: the old
+// value would then be what is published.
+const unsaved = new Map();
+
 function setValue(input, value, force) {
+  if (unsaved.has(input)) return;
   if (force || document.activeElement !== input) input.value = value ?? "";
+}
+
+function saveField(input, field) {
+  const value = input.value;
+  const edit = (unsaved.get(input) || 0) + 1;
+  unsaved.set(input, edit);
+  // Forgotten once sent, whether or not it was accepted, so that a refused
+  // value gives way to the saved one, unless it has been changed again.
+  return saveTalk({[field]: value}, () => { if (unsaved.get(input) === edit) unsaved.delete(input); });
 }
 
 function render(force) {
@@ -107,6 +124,7 @@ function render(force) {
   setValue(el.image, t.image, force);
   setValue(el.video, t.videoUrl, force);
   el.podcast.checked = !!t.podcast;
+  el["no-image"].checked = !!t.noImage;
   renderChurches();
   renderSpeakers();
   el.source.textContent = t.source || "";
@@ -292,10 +310,15 @@ function showError(error) { el.error.textContent = error.message; }
 
 // Each field saves itself when it is left, like the review page.
 for (const [id, field] of [["title", "title"], ["date", "date"], ["series", "series"], ["passage", "passage"], ["image", "image"], ["video", "videoUrl"]]) {
-  el[id].addEventListener("change", () => saveTalk({[field]: el[id].value}));
+  let queued = false;
+  el[id].addEventListener("input", () => { queued = false; unsaved.set(el[id], (unsaved.get(el[id]) || 0) + 1); });
+  el[id].addEventListener("change", () => { queued = true; saveField(el[id], field); });
+  // Left with nothing to save, because what was typed was undone.
+  el[id].addEventListener("blur", () => { if (!queued) unsaved.delete(el[id]); });
   el[id].addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); el[id].blur(); } });
 }
 el.church.addEventListener("change", () => saveTalk({church: el.church.value}));
+el["no-image"].addEventListener("change", () => saveTalk({noImage: el["no-image"].checked}));
 el.podcast.addEventListener("change", () => saveTalk({podcast: el.podcast.checked}));
 el.talk.addEventListener("submit", event => event.preventDefault());
 el["add-speaker"].addEventListener("click", () => {
@@ -307,6 +330,7 @@ el["add-speaker"].addEventListener("click", () => {
 
 el.refill.addEventListener("click", async () => {
   if (!confirm("Replace the details on this page with the ones from the programme, the website, and YouTube?")) return;
+  await saves;
   try { session = await prefill(true); el.error.textContent = ""; } catch (error) { showError(error); }
   render(true);
   await refreshCheck(false);
@@ -343,7 +367,10 @@ setInterval(async () => {
   if (!session || (!exporting() && !publishing())) return;
   const wasExporting = exporting(), wasPublishing = publishing();
   try {
-    session = await api(`/api/sessions/${sessionID}`);
+    const latest = await api(`/api/sessions/${sessionID}`);
+    // A save may have finished while this was being read.
+    if (latest.revision < session.revision) return;
+    session = latest;
     render();
     if ((wasExporting && !exporting()) || (wasPublishing && !publishing())) await refreshCheck(false);
   } catch (_) {}

@@ -60,11 +60,11 @@ func TestPrefillTakesTheProgrammeTheSiteAndYouTube(t *testing.T) {
 		talk.Passage != "Romans 3:9-20" || talk.Date != "2026-11-01" || talk.Church != "Emmanuel Bishopston" || !talk.Podcast {
 		t.Fatalf("talk = %#v", talk)
 	}
-	// The programme gave no series, so the church's latest one is used.
-	if talk.Series != "Life Together" || talk.VideoURL != "https://www.youtube.com/watch?v=FqAJchBCktM" {
+	// The programme left the series blank, so the talk is in none.
+	if talk.Series != "" || talk.VideoURL != "https://www.youtube.com/watch?v=FqAJchBCktM" {
 		t.Fatalf("series %q, video %q", talk.Series, talk.VideoURL)
 	}
-	for _, want := range []string{"row 2 of the programme", "10:30 service", "latest talk", "What's Wrong with Us?"} {
+	for _, want := range []string{"row 2 of the programme", "10:30 service", "no series", "What's Wrong with Us?"} {
 		if !strings.Contains(talk.Source, want) {
 			t.Errorf("source %q lacks %q", talk.Source, want)
 		}
@@ -85,6 +85,46 @@ func TestPrefillTakesTheProgrammeTheSiteAndYouTube(t *testing.T) {
 	events, _ := f.sessions.Events(f.id)
 	if last := events[len(events)-1]; last.Type != "talk.prefilled" {
 		t.Fatalf("last event = %s", last.Type)
+	}
+}
+
+func TestPrefillGuessesTheSeriesOnlyIfTheProgrammeIsSilent(t *testing.T) {
+	for name, programme := range map[string]string{
+		"no series column": "Date,Service,Title\r\n01/11/2026,10:30,One-off\r\n",
+		"no row":           "Date,Service,Title,Series\r\n08/11/2026,10:30,Next week,\r\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newPublishFixture(t)
+			f.withProgramme(programme)
+			talk := requestSession(t, f.handler, http.MethodPost, "/api/sessions/"+f.id+"/talk/prefill", `{}`).Talk
+			if talk.Series != "Life Together" || !strings.Contains(talk.Source, "latest talk") {
+				t.Fatalf("talk = %#v", talk)
+			}
+		})
+	}
+}
+
+func TestATalkCanBePublishedWithoutTheSeriesImage(t *testing.T) {
+	f := newPublishFixture(t)
+	f.fillTalk()
+	path := "/api/sessions/" + f.id + "/talk"
+	requestSession(t, f.handler, http.MethodPatch, path, `{"image":"16361"}`)
+	if talk := requestSession(t, f.handler, http.MethodPatch, path, `{"noImage":true}`).Talk; !talk.NoImage || talk.Image != "" {
+		t.Fatalf("talk = %#v", talk)
+	}
+	if check := f.check(""); check.Image != nil {
+		t.Fatalf("image = %#v", check.Image)
+	}
+	// Naming an image afterwards is a change of mind.
+	if talk := requestSession(t, f.handler, http.MethodPatch, path, `{"image":"16361"}`).Talk; talk.NoImage {
+		t.Fatalf("talk = %#v", talk)
+	}
+	requestSession(t, f.handler, http.MethodPatch, path, `{"noImage":true}`)
+	if session := f.publish(`{}`); session.Publish.Status != "completed" {
+		t.Fatalf("publish = %#v", session.Publish)
+	}
+	if f.site.lastFinish["featured_media"] != 0.0 || len(f.site.lastFinish["resource-series"].([]any)) != 1 {
+		t.Fatalf("final request = %v", f.site.lastFinish)
 	}
 }
 

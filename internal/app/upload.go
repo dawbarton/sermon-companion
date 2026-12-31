@@ -230,6 +230,9 @@ func (s *Server) suggestTalk(ctx context.Context, c config.Config, session *stor
 	talk := s.newTalk(session)
 	var notes []string
 	catalogue, _ := s.lists(ctx, false)
+	// A row whose Series is left blank says the talk is in none; only a
+	// programme that says nothing either way leaves the series to be guessed.
+	noSeries := false
 
 	if c.Publish.Programme != "" {
 		read, err := s.readProgramme(*c.Publish)
@@ -245,6 +248,9 @@ func (s *Server) suggestTalk(ctx context.Context, c config.Config, session *stor
 					talk.Podcast = *row.Podcast
 				}
 				talk.Speakers = append([]string{}, row.Speakers...)
+				if noSeries = read.HasSeries && row.Series == ""; noSeries {
+					notes = append(notes, "The programme gives the talk no series.")
+				}
 			}
 		}
 	}
@@ -260,7 +266,7 @@ func (s *Server) suggestTalk(ctx context.Context, c config.Config, session *stor
 			if match := publish.MatchTerm(catalogue.Series, talk.Series); match.Exact != nil {
 				talk.Series = match.Exact.Name
 			}
-		} else if latest := catalogue.LatestSeries(talk.Church); latest != "" {
+		} else if latest := catalogue.LatestSeries(talk.Church); latest != "" && !noSeries {
 			talk.Series = latest
 			notes = append(notes, "The series is the one the church's latest talk on the website is in.")
 		}
@@ -370,6 +376,7 @@ func (s *Server) checkOnline(ctx context.Context, c config.Config, catalogue *pu
 	defer cancel()
 
 	switch reference := strings.TrimSpace(talk.Image); {
+	case talk.NoImage:
 	case reference != "":
 		image, err := s.findImage(ctx, client, reference)
 		check.Image = &checkedImage{Image: image}

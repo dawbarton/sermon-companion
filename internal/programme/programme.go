@@ -57,6 +57,9 @@ type Row struct {
 type Programme struct {
 	Rows     []Row
 	Problems []string
+	// HasSeries is whether there is a Series column, so that a row with no
+	// series can be told from a programme that does not record them.
+	HasSeries bool
 }
 
 // Read reads the programme from an .xlsx or .csv file. sheetName chooses a
@@ -137,6 +140,7 @@ func fromGrid(grid [][]cell, date1904 bool) (*Programme, error) {
 		return strings.Join(strings.Fields(get(row, field).Text), " ")
 	}
 	p := &Programme{}
+	_, p.HasSeries = columns["series"]
 	for r := headingRow + 1; r < len(grid); r++ {
 		row := grid[r]
 		dateCell := get(row, "date")

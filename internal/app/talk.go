@@ -61,6 +61,7 @@ type talkRequest struct {
 	Podcast     *bool     `json:"podcast"`
 	VideoURL    *string   `json:"videoUrl"`
 	Image       *string   `json:"image"`
+	NoImage     *bool     `json:"noImage"`
 }
 
 func (s *Server) patchTalk(w http.ResponseWriter, r *http.Request) {
@@ -192,6 +193,16 @@ func applyTalkRequest(talk *store.Talk, request talkRequest) error {
 			return errors.New("the image must be a link to an image on the website, beginning https://, or its ID")
 		}
 		talk.Image = image
+		if image != "" {
+			talk.NoImage = false
+		}
+	}
+	// Naming an image and wanting none exclude each other; the latest wins.
+	if request.NoImage != nil {
+		talk.NoImage = *request.NoImage
+		if talk.NoImage {
+			talk.Image = ""
+		}
 	}
 	return nil
 }

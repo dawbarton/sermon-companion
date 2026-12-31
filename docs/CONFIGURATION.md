@@ -204,7 +204,7 @@ and columns with other headings are ignored.
 | Church | Only needed when several churches share one programme. |
 | Title | The talk's title. |
 | Speakers | One or more names, separated by commas. |
-| Series | The series name, as the website spells it. |
+| Series | The series name, as the website spells it. Left blank, the talk is in no series. |
 | Passage | Such as `Matthew 6:9-13`, or several separated by commas. |
 | Series image | A link to the series' image on the website, needed only for the first talk of a new series. |
 | Podcast | Yes or No. No keeps that talk out of the podcast feed; left empty, `publish.podcast` decides. |

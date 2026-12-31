@@ -72,6 +72,8 @@ type Talk struct {
 	// Image is a link to, or the ID of, an image already on the site. Empty
 	// means the image of the latest talk in the same series.
 	Image string `json:"image"`
+	// NoImage records that the operator wants no image, not even the series'.
+	NoImage bool `json:"noImage,omitempty"`
 	// Source says where the details were first filled in from.
 	Source string `json:"source,omitempty"`
 }

@@ -138,7 +138,9 @@ func Prepare(ctx context.Context, c *Client, export *Export, talk Talk, opts Opt
 		plan.Series = &series
 	}
 
-	if strings.TrimSpace(talk.Image) != "" {
+	if talk.NoImage {
+		// Left empty on purpose, so the series' image is not used either.
+	} else if strings.TrimSpace(talk.Image) != "" {
 		if plan.Image, err = c.FindImage(ctx, talk.Image); err != nil {
 			return nil, nil, err
 		}
